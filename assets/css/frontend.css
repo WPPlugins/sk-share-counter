@@ -1,0 +1,228 @@
+/**
+ * Sk Share Counter — flex column for sidebars, row for bottom; all auto bars float fixed to viewport.
+ */
+
+.skshco-share-bar {
+	--skshco-button-size: 48px;
+	--skshco-radius: 8px;
+	--skshco-gap: 0.5rem;
+	--skshco-custom-color: #1877f2;
+	box-sizing: border-box;
+}
+
+.skshco-share-bar *,
+.skshco-share-bar *::before,
+.skshco-share-bar *::after {
+	box-sizing: border-box;
+}
+
+.skshco-share-bar.skshco-device--mobile {
+	display: none;
+}
+
+/* Floating vertical sidebar */
+.skshco-share-bar--vertical.skshco-is-vertical {
+	position: fixed;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 99990;
+	max-height: 90vh;
+	overflow: auto;
+	padding: 0.75rem;
+}
+
+.skshco-share-bar--vertical.skshco-is-fixed-left {
+	left: 0.75rem;
+}
+
+.skshco-share-bar--vertical.skshco-is-fixed-right {
+	right: 0.75rem;
+}
+
+/* Floating horizontal bar (all horizontal placements) */
+.skshco-share-bar--horizontal.skshco-is-horizontal.skshco-is-floating-bottom {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 99990;
+	margin: 0;
+	padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+	background: rgba(255, 255, 255, 0.96);
+	border-top: 1px solid rgba(0, 0, 0, 0.08);
+	box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.skshco-share-bar--horizontal.skshco-sticky-mobile {
+	padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+}
+
+/* Inline / shortcode — not fixed */
+.skshco-share-bar--inline.skshco-share-bar--horizontal {
+	position: relative;
+	left: auto;
+	right: auto;
+	bottom: auto;
+	width: 100%;
+	clear: both;
+	margin-top: 1.5rem;
+	padding: 0.75rem 0;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+}
+
+.skshco-share-bar__inner {
+	display: flex;
+	align-items: center;
+	gap: var(--skshco-gap);
+}
+
+.skshco-share-bar--vertical .skshco-share-bar__inner {
+	flex-direction: column;
+}
+
+.skshco-share-bar--horizontal .skshco-share-bar__inner {
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	align-items: center;
+}
+
+.skshco-share-bar--horizontal.skshco-is-floating-bottom .skshco-share-bar__inner {
+	justify-content: center;
+}
+
+.skshco-share-count {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 3.5rem;
+	font-size: 0.75rem;
+	line-height: 1.2;
+	color: #1d2327;
+}
+
+.skshco-share-count__value {
+	font-size: 1.25rem;
+	font-weight: 700;
+}
+
+.skshco-share-buttons {
+	display: flex;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	gap: var(--skshco-gap);
+	flex-direction: inherit;
+	align-items: center;
+	justify-content: inherit;
+}
+
+.skshco-share-bar--vertical .skshco-share-buttons {
+	flex-direction: column;
+}
+
+.skshco-share-bar--horizontal .skshco-share-buttons {
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.skshco-share-buttons__item {
+	margin: 0;
+	padding: 0;
+}
+
+.skshco-share-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--skshco-button-size);
+	height: var(--skshco-button-size);
+	color: #fff;
+	text-decoration: none;
+	transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.skshco-shape--rectangle .skshco-share-btn {
+	width: calc(var(--skshco-button-size) * 1.85);
+	min-width: calc(var(--skshco-button-size) * 1.6);
+	padding: 0 0.65rem;
+}
+
+.skshco-share-btn:hover,
+.skshco-share-btn:focus-visible {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.skshco-theme--official .skshco-share-btn {
+	background-color: var(--skshco-btn-official, #555);
+}
+
+.skshco-theme--custom .skshco-share-btn {
+	background-color: var(--skshco-custom-color);
+}
+
+.skshco-size--small {
+	--skshco-button-size: 32px;
+}
+
+.skshco-size--medium {
+	--skshco-button-size: 48px;
+}
+
+.skshco-size--large {
+	--skshco-button-size: 64px;
+}
+
+.skshco-shape--square .skshco-share-btn {
+	border-radius: 0;
+}
+
+.skshco-shape--rounded .skshco-share-btn {
+	border-radius: var(--skshco-radius);
+}
+
+.skshco-shape--circle .skshco-share-btn {
+	border-radius: 50%;
+}
+
+/* Rectangle: wider control with modest corner radius */
+.skshco-shape--rectangle .skshco-share-btn {
+	border-radius: var(--skshco-radius);
+}
+
+.skshco-share-btn__icon svg {
+	display: block;
+	width: 55%;
+	height: 55%;
+}
+
+body.skshco-share-float-bottom-desktop {
+	padding-bottom: 5.75rem;
+}
+
+@media (max-width: 767px) {
+	body.skshco-share-float-bottom-desktop {
+		padding-bottom: 0;
+	}
+
+	body.skshco-share-float-bottom-mobile {
+		padding-bottom: 5.75rem;
+	}
+
+	.skshco-share-bar.skshco-device--desktop {
+		display: none;
+	}
+
+	.skshco-share-bar.skshco-device--mobile {
+		display: block;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.skshco-share-btn {
+		transition: none;
+	}
+}
