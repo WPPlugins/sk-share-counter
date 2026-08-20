@@ -158,8 +158,8 @@ final class Post_Meta
 			<input type="number" min="0" step="0.01" id="skshco_share_multiplier" name="skshco_share_multiplier" value="<?php echo esc_attr((string) $multiplier); ?>" class="widefat" />
 		</p>
 		<p>
-			<label for="skshco_legacy_sharethis_url"><strong><?php esc_html_e('Old ShareThis URL', 'sk-share-counter'); ?></strong></label><br />
-			<input type="url" id="skshco_legacy_sharethis_url" name="skshco_legacy_sharethis_url" value="<?php echo esc_attr($legacy_url); ?>" class="widefat" placeholder="https://www.kanunkhabar.com/interview/26084/" />
+			<label for="skshco_legacy_sharethis_url"><strong><?php esc_html_e('Old Post URL', 'sk-share-counter'); ?></strong></label><br />
+			<input type="url" id="skshco_legacy_sharethis_url" name="skshco_legacy_sharethis_url" value="<?php echo esc_attr($legacy_url); ?>" class="widefat" placeholder="https://oldsite.example.com/old-post-url/" />
 		</p>
 		<p class="description">
 			<?php esc_html_e('Optional. Paste the exact old URL if ShareThis counts were stored under a different domain or permalink.', 'sk-share-counter'); ?>

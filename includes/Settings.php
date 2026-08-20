@@ -555,10 +555,10 @@ final class Settings
 							</label>
 							<p>
 								<label for="skshco-legacy-sharethis-base-url"><?php esc_html_e('Old site base URL', 'sk-share-counter'); ?></label><br />
-								<input type="url" name="<?php echo esc_attr(self::OPTION); ?>[legacy_sharethis_base_url]" id="skshco-legacy-sharethis-base-url" value="<?php echo esc_attr((string) $settings['legacy_sharethis_base_url']); ?>" class="regular-text" placeholder="https://www.kanunkhabar.com/" />
+								<input type="url" name="<?php echo esc_attr(self::OPTION); ?>[legacy_sharethis_base_url]" id="skshco-legacy-sharethis-base-url" value="<?php echo esc_attr((string) $settings['legacy_sharethis_base_url']); ?>" class="regular-text" placeholder="https://oldsite.example.com/" />
 							</p>
 							<p class="description">
-								<?php esc_html_e('Optional but important after migration or local testing. The importer keeps the current post path but queries ShareThis under this old domain, for example https://www.kanunkhabar.com/interview/26084/.', 'sk-share-counter'); ?>
+								<?php esc_html_e('Optional. If your site moved from another domain, enter the old base URL here. The importer will replace the domain on the current post path to look up legacy counts.', 'sk-share-counter'); ?>
 							</p>
 						</td>
 					</tr>

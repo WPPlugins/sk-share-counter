@@ -2,9 +2,9 @@
 Contributors: khanalsaroj083
 Tags: social share, share buttons, share count, facebook
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,10 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 3. Post editor share counter controls.
 
 == Changelog ==
+
+= 1.5.1 =
+* UI improvements: updated field labels and placeholders for clarity.
+* Removed outdated placeholder URLs.
 
 = 1.5.0 =
 * Updated plugin icon and banner assets.
