@@ -4,7 +4,7 @@ Tags: social share, share buttons, share count, facebook
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,7 +100,7 @@ In **Settings → Sk Share Counter → Button styling**, select **"Custom solid 
 
 = Does the plugin track visitors? =
 
-The plugin tracks **page views** (one per visitor per day via cookie) and **share button clicks** to display live counts on the frontend. This data is stored locally in your WordPress database (post meta). No third-party service is used for tracking.
+The plugin tracks **page views** (one per visitor per day via client-side localStorage deduplication) and **share button clicks** to display live counts on the frontend. This data is stored locally in your WordPress database (post meta). No third-party service is used for tracking.
 
 = How are totals formatted? =
 
@@ -121,6 +121,11 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 3. Post editor share counter controls.
 
 == Changelog ==
+
+= 1.5.2 =
+* Fix: Decoupled page view tracking to non-blocking asynchronous AJAX with client-side localStorage deduplication.
+* Fix: Eliminated initial HTML Set-Cookie headers to maintain LiteSpeed Cache and Cloudflare cache HITs.
+* Fix: Prevented simultaneous database row lock contention and 508 / 503 errors under high concurrency.
 
 = 1.5.1 =
 * UI improvements: updated field labels and placeholders for clarity.
@@ -146,6 +151,9 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 * Added legacy count recovery settings and manual per-post URL field.
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+Critical performance and caching fix: resolves LiteSpeed Cache bypass and server crashes under high concurrency.
 
 = 1.3.8 =
 Improves mobile share click tracking.

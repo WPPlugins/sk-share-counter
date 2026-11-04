@@ -28,7 +28,9 @@ final class Tracking
 
 	public function register(): void
 	{
-		add_action('template_redirect', [$this, 'maybe_record_page_view'], 20);
+		add_action('wp_ajax_skshco_record_view', [$this, 'ajax_record_view']);
+		add_action('wp_ajax_nopriv_skshco_record_view', [$this, 'ajax_record_view']);
+
 		add_action('wp_ajax_skshco_record_share', [$this, 'ajax_record_share']);
 		add_action('wp_ajax_nopriv_skshco_record_share', [$this, 'ajax_record_share']);
 	}
@@ -67,67 +69,42 @@ final class Tracking
 		return false;
 	}
 
+	/**
+	 * Deprecated in 1.5.2. View recording is handled asynchronously via AJAX.
+	 *
+	 * @deprecated 1.5.2
+	 */
 	public function maybe_record_page_view(): void
 	{
-		if (is_admin() || wp_doing_ajax() || wp_is_json_request() || is_feed() || is_preview()) {
-			return;
+		// No-op to prevent synchronous DB writes and cache bypass.
+	}
+
+	public function ajax_record_view(): void
+	{
+		$post_id = isset($_POST['post_id']) ? absint((string) wp_unslash($_POST['post_id'])) : 0;
+		if ($post_id <= 0) {
+			wp_send_json_error(['message' => 'bad_post'], 400);
 		}
 
-		if (! is_singular()) {
-			return;
-		}
-
-		$post = get_queried_object();
-		if (! $post instanceof \WP_Post || $post->post_status !== 'publish') {
-			return;
-		}
-
-		if (! in_array($post->post_type, $this->tracked_post_types(), true)) {
-			return;
-		}
+		check_ajax_referer('skshco_tracking_' . $post_id, 'nonce');
 
 		if ($this->is_probable_bot()) {
-			return;
+			wp_send_json_error(['message' => 'bot'], 403);
 		}
-
-		$post_id = (int) $post->ID;
 
 		if (is_user_logged_in() && current_user_can('edit_post', $post_id)) {
-			return;
-		}
-
-		$cookie_name = 'skshco_pv_' . $post_id;
-		if (! empty($_COOKIE[ $cookie_name ])) {
-			return;
+			wp_send_json_error(['message' => 'author_skip'], 200);
 		}
 
 		$views = (int) get_post_meta($post_id, Post_Meta::META_VIEWS, true);
 		update_post_meta($post_id, Post_Meta::META_VIEWS, $views + 1);
 
-		if (headers_sent()) {
-			return;
-		}
+		$count = Share_Count::compute($post_id);
 
-		$expiry = time() + DAY_IN_SECONDS;
-		$path   = defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/';
-		$domain = defined('COOKIE_DOMAIN') ? COOKIE_DOMAIN : '';
-
-		if (PHP_VERSION_ID >= 70300) {
-			setcookie(
-				$cookie_name,
-				'1',
-				[
-					'expires'  => $expiry,
-					'path'     => $path,
-					'domain'   => $domain,
-					'secure'   => is_ssl(),
-					'httponly' => true,
-					'samesite' => 'Lax',
-				]
-			);
-		} else {
-			setcookie($cookie_name, '1', $expiry, $path, $domain, is_ssl(), true);
-		}
+		wp_send_json_success([
+			'count'          => $count,
+			'formattedCount' => Share_Count::format($count),
+		]);
 	}
 
 	public function ajax_record_share(): void

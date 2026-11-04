@@ -35,6 +35,49 @@
 		});
 	}
 
+	// Automatically record view asynchronously on page load if not tracked today
+	(function recordView() {
+		var postId = skshcoTracking.postId;
+		var storageKey = 'skshco_pv_' + postId;
+		var lastRecorded = null;
+		var now = Date.now();
+
+		try {
+			lastRecorded = localStorage.getItem(storageKey);
+		} catch (e) {
+			lastRecorded = null;
+		}
+
+		// 24 hours expiry (86,400,000 ms)
+		if (lastRecorded && (now - parseInt(lastRecorded, 10)) < 86400000) {
+			return;
+		}
+
+		try {
+			localStorage.setItem(storageKey, String(now));
+		} catch (e) {}
+
+		var body = 'action=skshco_record_view&post_id=' +
+			encodeURIComponent(String(postId)) +
+			'&nonce=' +
+			encodeURIComponent(skshcoTracking.nonce);
+
+		fetch(skshcoTracking.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body,
+			keepalive: true,
+		})
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (res && res.success && res.data && typeof res.data.count !== 'undefined') {
+					updateAllCounts(res.data.count, res.data.formattedCount);
+				}
+			})
+			.catch(function () {});
+	})();
+
 	function optimisticIncrement() {
 		var firstBar = document.querySelector('.skshco-share-bar');
 		var current = firstBar ? Number(firstBar.getAttribute('data-share-total')) || 0 : 0;

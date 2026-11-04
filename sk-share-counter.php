@@ -2,9 +2,9 @@
 /**
  * Plugin Name: Sk Share Counter
  * Description: Social share buttons with multiplier, placement options (floating sidebar / bottom bar), styling, and expandable networks.
- * Version: 1.5.1
+ * Version: 1.5.2
  * Requires at least: 5.8
- * Tested up to: 7.0
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  * Author: khanalsaroj083
  * License: GPL-2.0-or-later
@@ -21,7 +21,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-define('SKSHCO_VERSION', '1.5.1');
+define('SKSHCO_VERSION', '1.5.2');
 define('SKSHCO_PLUGIN_FILE', __FILE__);
 define('SKSHCO_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SKSHCO_PLUGIN_URL', plugin_dir_url(__FILE__));
