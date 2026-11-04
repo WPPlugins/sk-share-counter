@@ -4,7 +4,7 @@ Tags: social share, share buttons, share count, facebook
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.2
+Stable tag: 1.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,10 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 
 == Changelog ==
 
+= 1.5.3 =
+* UX Improvement: Removed artificial instant counter incrementing on share button click for natural behavior and accurate multiplier compatibility.
+* Performance: Lightweight background tracking via asynchronous fetch/sendBeacon; count refreshes naturally on page reload or after 35 seconds.
+
 = 1.5.2 =
 * Fix: Decoupled page view tracking to non-blocking asynchronous AJAX with client-side localStorage deduplication.
 * Fix: Eliminated initial HTML Set-Cookie headers to maintain LiteSpeed Cache and Cloudflare cache HITs.
@@ -151,6 +155,9 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 * Added legacy count recovery settings and manual per-post URL field.
 
 == Upgrade Notice ==
+
+= 1.5.3 =
+Smoother share tracking: eliminates abrupt instant jumps on share clicks and cleanly integrates custom multipliers.
 
 = 1.5.2 =
 Critical performance and caching fix: resolves LiteSpeed Cache bypass and server crashes under high concurrency.

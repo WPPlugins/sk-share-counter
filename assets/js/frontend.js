@@ -78,12 +78,6 @@
 			.catch(function () {});
 	})();
 
-	function optimisticIncrement() {
-		var firstBar = document.querySelector('.skshco-share-bar');
-		var current = firstBar ? Number(firstBar.getAttribute('data-share-total')) || 0 : 0;
-		updateAllCounts(current + 1);
-	}
-
 	function requestBody(network) {
 		return (
 			'action=skshco_record_share&post_id=' +
@@ -95,18 +89,8 @@
 		);
 	}
 
-	function sendRecord(network, expectResponse) {
+	function sendRecord(network) {
 		var body = requestBody(network);
-
-		if (!expectResponse && navigator.sendBeacon) {
-			var data = new Blob([body], {
-				type: 'application/x-www-form-urlencoded; charset=UTF-8',
-			});
-			if (navigator.sendBeacon(skshcoTracking.ajaxUrl, data)) {
-				optimisticIncrement();
-				return;
-			}
-		}
 
 		fetch(skshcoTracking.ajaxUrl, {
 			method: 'POST',
@@ -122,21 +106,25 @@
 			})
 			.then(function (data) {
 				if (data && data.success && data.data && typeof data.data.count !== 'undefined') {
-					updateAllCounts(data.data.count, data.data.formattedCount);
-				} else if (!expectResponse) {
-					optimisticIncrement();
+					// Delay UI update by 35 seconds so the counter does not artificially jump on click
+					window.setTimeout(function () {
+						updateAllCounts(data.data.count, data.data.formattedCount);
+					}, 35000);
 				}
 			})
 			.catch(function () {
-				if (!expectResponse) {
-					optimisticIncrement();
+				if (navigator.sendBeacon) {
+					var data = new Blob([body], {
+						type: 'application/x-www-form-urlencoded; charset=UTF-8',
+					});
+					navigator.sendBeacon(skshcoTracking.ajaxUrl, data);
 				}
 			});
 	}
 
 	var recordedLinks = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
-	function handleShareIntent(e, expectResponse) {
+	function handleShareIntent(e) {
 		var a = e.target.closest('.skshco-share-btn');
 		if (!a) {
 			return;
@@ -169,13 +157,13 @@
 			a.skshcoRecordedUntil = now + 1500;
 		}
 
-		sendRecord(network, expectResponse);
+		sendRecord(network);
 	}
 
 	document.addEventListener(
 		'pointerdown',
 		function (e) {
-			handleShareIntent(e, false);
+			handleShareIntent(e);
 		},
 		true
 	);
@@ -183,7 +171,7 @@
 	document.addEventListener(
 		'touchstart',
 		function (e) {
-			handleShareIntent(e, false);
+			handleShareIntent(e);
 		},
 		true
 	);
@@ -191,7 +179,7 @@
 	document.addEventListener(
 		'click',
 		function (e) {
-			handleShareIntent(e, true);
+			handleShareIntent(e);
 		},
 		true
 	);
