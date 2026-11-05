@@ -4,7 +4,7 @@ Tags: social share, share buttons, share count, facebook
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.3
+Stable tag: 1.5.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,14 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 
 == Changelog ==
 
+= 1.5.4 =
+* Fix: Prevented shortcode inline bar from inheriting floating-bottom classes and added sticky footer bottom-offset support.
+* Fix: Resolved layout collision and content overlap on desktop and mobile screens.
+* Fix: Placed desktop vertical sidebar into its own dedicated outer gutter column and auto-hide before reaching the footer or comments.
+* Fix: Added smart collision observer for mobile bottom bar so it docks away seamlessly when reaching the end of post content and footer.
+* Optimization: Streamlined floating buttons to top 4 active networks in a sleek single row and focused placements into 4 clean choices.
+* Modern Admin Dashboard: Tabbed responsive layout, visual selector cards, and interactive live preview.
+
 = 1.5.3 =
 * UX Improvement: Removed artificial instant counter incrementing on share button click for natural behavior and accurate multiplier compatibility.
 * Performance: Lightweight background tracking via asynchronous fetch/sendBeacon; count refreshes naturally on page reload or after 35 seconds.
@@ -155,6 +163,9 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 * Added legacy count recovery settings and manual per-post URL field.
 
 == Upgrade Notice ==
+
+= 1.5.4 =
+Critical layout fix: resolves content/footer overlap on desktop and mobile, adds smart gutter column, sleek 4-network single row, and modern settings dashboard.
 
 = 1.5.3 =
 Smoother share tracking: eliminates abrupt instant jumps on share clicks and cleanly integrates custom multipliers.

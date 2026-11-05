@@ -270,20 +270,35 @@ final class Frontend
 			$classes[] = 'skshco-is-fixed-right';
 		} else {
 			$classes[] = 'skshco-is-horizontal';
-			$classes[] = 'skshco-is-floating-bottom';
-			if ($placement === 'horizontal_sticky_mobile') {
-				$classes[] = 'skshco-sticky-mobile';
+			if (! $inline_layout) {
+				$classes[] = 'skshco-is-floating-bottom';
+				if ($placement === 'horizontal_sticky_mobile') {
+					$classes[] = 'skshco-sticky-mobile';
+				}
 			}
 		}
 
+		$classes = apply_filters('skshco_bar_classes', $classes, $placement, $device, $post_id, $inline_layout);
+
 		$wrapper_attrs = [
-			'class'         => implode(' ', $classes),
-			'data-post-id'  => (string) $post_id,
+			'class'            => implode(' ', $classes),
+			'data-post-id'     => (string) $post_id,
 			'data-share-total' => (string) $count,
 		];
 
+		$inline_styles = [];
 		if ($settings['color_theme'] === 'custom') {
-			$wrapper_attrs['style'] = '--skshco-custom-color:' . esc_attr($settings['custom_color']);
+			$inline_styles[] = '--skshco-custom-color:' . esc_attr($settings['custom_color']);
+		}
+
+		$bottom_offset = apply_filters('skshco_bottom_offset', '', $placement, $device, $post_id);
+		if (! empty($bottom_offset) && ! $inline_layout) {
+			$offset_val = is_numeric($bottom_offset) ? $bottom_offset . 'px' : esc_attr((string) $bottom_offset);
+			$inline_styles[] = '--skshco-bottom-offset:' . $offset_val;
+		}
+
+		if (! empty($inline_styles)) {
+			$wrapper_attrs['style'] = implode('; ', $inline_styles);
 		}
 
 		$attrs_str = '';
@@ -304,6 +319,9 @@ final class Frontend
 			}
 			$networks[] = $slug;
 		}
+
+		// Strictly limit to 4 primary networks to prevent wrapping and avoid overlapping page content.
+		$networks = array_slice($networks, 0, 4);
 
 		ob_start();
 		?>

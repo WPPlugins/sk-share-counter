@@ -29,21 +29,21 @@ final class Networks
 				'label'           => __('X', 'sk-share-counter'),
 				'official_color'  => '#000000',
 			],
-			'linkedin'  => [
-				'label'           => __('LinkedIn', 'sk-share-counter'),
-				'official_color'  => '#0A66C2',
-			],
 			'whatsapp'  => [
 				'label'           => __('WhatsApp', 'sk-share-counter'),
 				'official_color'  => '#25D366',
 			],
-			'pinterest' => [
-				'label'           => __('Pinterest', 'sk-share-counter'),
-				'official_color'  => '#E60023',
-			],
 			'messenger' => [
 				'label'           => __('Messenger', 'sk-share-counter'),
 				'official_color'  => '#0084FF',
+			],
+			'linkedin'  => [
+				'label'           => __('LinkedIn', 'sk-share-counter'),
+				'official_color'  => '#0A66C2',
+			],
+			'pinterest' => [
+				'label'           => __('Pinterest', 'sk-share-counter'),
+				'official_color'  => '#E60023',
 			],
 			'telegram'  => [
 				'label'           => __('Telegram', 'sk-share-counter'),

@@ -183,4 +183,90 @@
 		},
 		true
 	);
+
+	// -------------------------------------------------------------------------
+	// Smart Collision Avoidance: Stop & Hide before footer and content end
+	// -------------------------------------------------------------------------
+	function initCollisionObserver() {
+		var verticalBars = document.querySelectorAll('.skshco-share-bar--vertical.skshco-is-vertical:not(.skshco-share-bar--inline)');
+		var horizontalBars = document.querySelectorAll('.skshco-share-bar--horizontal.skshco-is-floating-bottom:not(.skshco-share-bar--inline)');
+
+		if (!verticalBars.length && !horizontalBars.length) {
+			return;
+		}
+
+		var boundarySelectors = [
+			'footer',
+			'#colophon',
+			'.site-footer',
+			'#footer',
+			'.td-footer-wrapper',
+			'.td-sub-footer-wrap',
+			'.footer-wrap',
+			'.wp-block-template-part-footer',
+			'[role="contentinfo"]',
+			'.entry-footer',
+			'.comments-area',
+			'#comments',
+			'.td-post-sharing-bottom',
+			'.td-post-next-prev',
+			'.single-footer-meta'
+		];
+
+		function checkCollision() {
+			var winHeight = window.innerHeight || document.documentElement.clientHeight;
+			var docHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+			var scrollY = window.pageYOffset || document.documentElement.scrollTop;
+			var distToDocBottom = docHeight - (scrollY + winHeight);
+
+			var minBoundaryTop = Infinity;
+			for (var i = 0; i < boundarySelectors.length; i++) {
+				var els = document.querySelectorAll(boundarySelectors[i]);
+				for (var j = 0; j < els.length; j++) {
+					var el = els[j];
+					if (el && el.offsetHeight > 20) {
+						var rect = el.getBoundingClientRect();
+						if (rect.top > 0 && rect.top < minBoundaryTop) {
+							minBoundaryTop = rect.top;
+						}
+					}
+				}
+			}
+
+			// Mobile / Bottom Bar: Slide down cleanly when boundary or document end is reached
+			if (horizontalBars.length) {
+				var hideHorizontal = (minBoundaryTop < (winHeight - 10)) || (distToDocBottom < 60);
+				for (var h = 0; h < horizontalBars.length; h++) {
+					if (hideHorizontal) {
+						horizontalBars[h].classList.add('skshco-docked-hidden');
+					} else {
+						horizontalBars[h].classList.remove('skshco-docked-hidden');
+					}
+				}
+			}
+
+			// Desktop Vertical Bar: When boundary approaches vertical center or document bottom is near
+			if (verticalBars.length) {
+				var vertThreshold = winHeight * 0.55;
+				var hideVertical = (minBoundaryTop < vertThreshold) || (distToDocBottom < 100);
+				for (var v = 0; v < verticalBars.length; v++) {
+					if (hideVertical) {
+						verticalBars[v].classList.add('skshco-docked-hidden');
+					} else {
+						verticalBars[v].classList.remove('skshco-docked-hidden');
+					}
+				}
+			}
+		}
+
+		window.addEventListener('scroll', checkCollision, { passive: true });
+		window.addEventListener('resize', checkCollision, { passive: true });
+		checkCollision();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initCollisionObserver);
+	} else {
+		initCollisionObserver();
+	}
 })();
