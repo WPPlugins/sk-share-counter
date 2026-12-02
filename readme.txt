@@ -4,7 +4,7 @@ Tags: social share, share buttons, share count, facebook
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,12 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 
 == Changelog ==
 
+= 1.5.5 =
+* Fix: Eliminated share counter fluctuations on LiteSpeed Cache and Cloudflare by adding a read-only `skshco_get_count` sync endpoint with no-cache headers and automatic fresh nonce recovery when cached HTML outlives WordPress nonce TTL.
+* Fix: Made view and share-click increments atomic in the database, healed duplicate post meta rows, and invalidated post meta object cache immediately after updates.
+* Fix: Stopped new posts from dropping backward from their deterministic fallback baseline (`6..17`) down to `1` on the first tracked view or click.
+* Fix: Bound singular floating share bars to the queried post ID so footer/related loops cannot render another post's share count, and prevented repeated legacy recovery checks on `0` counts.
+
 = 1.5.4 =
 * Fix: Prevented shortcode inline bar from inheriting floating-bottom classes and added sticky footer bottom-offset support.
 * Fix: Resolved layout collision and content overlap on desktop and mobile screens.
@@ -163,6 +169,9 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 * Added legacy count recovery settings and manual per-post URL field.
 
 == Upgrade Notice ==
+
+= 1.5.5 =
+Critical counter stability fix: resolves inconsistent/fluctuating share counts across cached pages, prevents first-view count drops, and adds atomic database increments.
 
 = 1.5.4 =
 Critical layout fix: resolves content/footer overlap on desktop and mobile, adds smart gutter column, sleek 4-network single row, and modern settings dashboard.

@@ -234,7 +234,7 @@ final class Frontend
 			return '';
 		}
 
-		$share_context = $this->current_share_context();
+		$share_context = $this->current_share_context($inline_layout);
 		$url           = $share_context['url'];
 		$title         = $share_context['title'];
 		$post_id       = $share_context['post_id'];
@@ -368,10 +368,21 @@ final class Frontend
 	/**
 	 * @return array{url:string,title:string,post_id:int,count:int}
 	 */
-	private function current_share_context(): array
+	private function current_share_context(bool $inline_layout = false): array
 	{
 		if (is_singular()) {
-			$post = get_post();
+			$post = null;
+			// Floating bars run in wp_footer, after theme loops/widgets may alter global $post.
+			// Always bind singular floating bars (and non-loop embeds) to the queried post.
+			if (! $inline_layout || ! in_the_loop()) {
+				$queried_id = get_queried_object_id();
+				if ($queried_id > 0) {
+					$post = get_post($queried_id);
+				}
+			}
+			if (! $post instanceof \WP_Post) {
+				$post = get_post();
+			}
 			if ($post instanceof \WP_Post) {
 				$url = get_permalink($post);
 				if (is_string($url)) {

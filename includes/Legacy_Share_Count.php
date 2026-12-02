@@ -311,7 +311,7 @@ final class Legacy_Share_Count
 			return;
 		}
 
-		if (metadata_exists('post', $post_id, Post_Meta::META_RECOVERED_LEGACY) && (int) get_post_meta($post_id, Post_Meta::META_RECOVERED_LEGACY, true) > 0) {
+		if (metadata_exists('post', $post_id, Post_Meta::META_RECOVERED_LEGACY)) {
 			return;
 		}
 

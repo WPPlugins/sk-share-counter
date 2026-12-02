@@ -22,36 +22,57 @@ final class Share_Count
 		return 6 + ((int) $seed % 12);
 	}
 
+	/**
+	 * Read an integer meta safely even if legacy race conditions left duplicate rows.
+	 */
+	private static function read_int_meta(int $post_id, string $meta_key): int
+	{
+		$values = get_post_meta($post_id, $meta_key, false);
+		if (! is_array($values) || $values === []) {
+			return 0;
+		}
+
+		if (count($values) === 1) {
+			$val = $values[0];
+			return ($val !== '' && $val !== null) ? max(0, (int) $val) : 0;
+		}
+
+		$max = 0;
+		foreach ($values as $val) {
+			if (is_numeric($val)) {
+				$max = max($max, (int) $val);
+			}
+		}
+
+		return max(0, $max);
+	}
+
 	public static function compute(int $post_id): int
 	{
 		if ($post_id <= 0) {
 			return 6;
 		}
 
-		$base = get_post_meta($post_id, Post_Meta::META_BASE, true);
-		$base = $base !== '' && $base !== null ? (int) $base : 0;
-
-		$views = get_post_meta($post_id, Post_Meta::META_VIEWS, true);
-		$views = $views !== '' && $views !== null ? (int) $views : 0;
-
-		$clicks = get_post_meta($post_id, Post_Meta::META_SHARE_CLICKS, true);
-		$clicks = $clicks !== '' && $clicks !== null ? (int) $clicks : 0;
-
-		$recovered = get_post_meta($post_id, Post_Meta::META_RECOVERED_LEGACY, true);
-		$recovered = $recovered !== '' && $recovered !== null ? (int) $recovered : 0;
+		$base      = self::read_int_meta($post_id, Post_Meta::META_BASE);
+		$views     = self::read_int_meta($post_id, Post_Meta::META_VIEWS);
+		$clicks    = self::read_int_meta($post_id, Post_Meta::META_SHARE_CLICKS);
+		$recovered = self::read_int_meta($post_id, Post_Meta::META_RECOVERED_LEGACY);
 
 		$raw = $base + $views + $clicks + $recovered;
 
 		$mult = get_post_meta($post_id, Post_Meta::META_MULTIPLIER, true);
-		$mult = $mult !== '' && $mult !== null ? (float) $mult : 1.0;
+		$mult = ($mult !== '' && $mult !== null && is_numeric($mult)) ? max(0.0, (float) $mult) : 1.0;
 
 		$global = Settings::get()['global_multiplier'] ?? 1.0;
-		$global = is_numeric($global) ? (float) $global : 1.0;
-		if ($global < 0) {
-			$global = 0.0;
-		}
+		$global = is_numeric($global) ? max(0.0, (float) $global) : 1.0;
 
 		$total = (int) round($raw * $mult * $global);
+
+		// Keep new posts monotonically increasing from their deterministic baseline (6..17)
+		// instead of dropping back down to 1 on the first view or click.
+		if ($base === 0 && $recovered === 0) {
+			return self::fallback_count($post_id) + max(0, $total);
+		}
 
 		if ($total <= 0) {
 			return self::fallback_count($post_id);

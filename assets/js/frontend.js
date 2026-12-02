@@ -5,6 +5,10 @@
 		return;
 	}
 
+	var postId = skshcoTracking.postId;
+	var countCacheKey = 'skshco_cnt_' + postId;
+	var sharePendingSync = false;
+
 	function formatCount(n) {
 		n = Math.max(0, Number(n) || 0);
 		var units = [
@@ -25,19 +29,164 @@
 		return String(n);
 	}
 
-	function updateAllCounts(n, formatted) {
-		var label = formatted || formatCount(n);
-		document.querySelectorAll('.skshco-share-count__value').forEach(function (el) {
-			el.textContent = label;
-		});
-		document.querySelectorAll('.skshco-share-bar').forEach(function (bar) {
-			bar.setAttribute('data-share-total', String(n));
-		});
+	function saveCachedCount(n, formatted) {
+		try {
+			sessionStorage.setItem(
+				countCacheKey,
+				JSON.stringify({
+					count: Number(n) || 0,
+					formatted: formatted || formatCount(n),
+					ts: Date.now(),
+				})
+			);
+		} catch (e) {}
 	}
 
-	// Automatically record view asynchronously on page load if not tracked today
-	(function recordView() {
-		var postId = skshcoTracking.postId;
+	function updateAllCounts(n, formatted, persist) {
+		var label = formatted || formatCount(n);
+		var matchingBars = document.querySelectorAll(
+			'.skshco-share-bar[data-post-id="' + String(postId) + '"]'
+		);
+
+		if (matchingBars.length) {
+			matchingBars.forEach(function (bar) {
+				bar.setAttribute('data-share-total', String(n));
+				bar.querySelectorAll('.skshco-share-count__value').forEach(function (el) {
+					el.textContent = label;
+				});
+			});
+		} else {
+			document.querySelectorAll('.skshco-share-count__value').forEach(function (el) {
+				el.textContent = label;
+			});
+			document.querySelectorAll('.skshco-share-bar').forEach(function (bar) {
+				bar.setAttribute('data-share-total', String(n));
+			});
+		}
+
+		if (persist !== false) {
+			saveCachedCount(n, label);
+		}
+	}
+
+	// Prevent cached-HTML flash-back on page reload while live sync completes
+	(function applyInitialCachedFloor() {
+		try {
+			var raw = sessionStorage.getItem(countCacheKey);
+			if (!raw) {
+				return;
+			}
+			var parsed = JSON.parse(raw);
+			if (!parsed || typeof parsed.count === 'undefined') {
+				return;
+			}
+			// Valid for 10 minutes in this tab session until live server sync finishes
+			if (parsed.ts && (Date.now() - parsed.ts) > 600000) {
+				return;
+			}
+			var firstBar = document.querySelector(
+				'.skshco-share-bar[data-post-id="' + String(postId) + '"]'
+			);
+			var domCount = firstBar ? Number(firstBar.getAttribute('data-share-total')) || 0 : 0;
+			if (Number(parsed.count) > domCount) {
+				updateAllCounts(parsed.count, parsed.formatted, false);
+			}
+		} catch (e) {}
+	})();
+
+	function fetchFreshCount(onDone) {
+		var url =
+			skshcoTracking.ajaxUrl +
+			'?action=skshco_get_count&post_id=' +
+			encodeURIComponent(String(postId)) +
+			'&_=' +
+			Date.now();
+
+		fetch(url, {
+			method: 'GET',
+			credentials: 'same-origin',
+			cache: 'no-store',
+			headers: { Accept: 'application/json' },
+		})
+			.then(function (r) {
+				return r.json();
+			})
+			.then(function (res) {
+				if (res && res.success && res.data) {
+					if (res.data.nonce) {
+						skshcoTracking.nonce = res.data.nonce;
+					}
+					if (!sharePendingSync && typeof res.data.count !== 'undefined') {
+						updateAllCounts(res.data.count, res.data.formattedCount, true);
+					}
+					if (typeof onDone === 'function') {
+						onDone(true);
+					}
+					return;
+				}
+				if (typeof onDone === 'function') {
+					onDone(false);
+				}
+			})
+			.catch(function () {
+				if (typeof onDone === 'function') {
+					onDone(false);
+				}
+			});
+	}
+
+	function sendViewRequest(isRetry) {
+		var body =
+			'action=skshco_record_view&post_id=' +
+			encodeURIComponent(String(postId)) +
+			'&nonce=' +
+			encodeURIComponent(skshcoTracking.nonce || '');
+
+		fetch(skshcoTracking.ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			cache: 'no-store',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body,
+			keepalive: true,
+		})
+			.then(function (r) {
+				if (r.status === 403 && !isRetry) {
+					return r.text().then(function (txt) {
+						if (txt === '-1' || txt.indexOf('"bot"') === -1) {
+							fetchFreshCount(function (refreshed) {
+								if (refreshed) {
+									sendViewRequest(true);
+								}
+							});
+						}
+						return null;
+					});
+				}
+				return r.json();
+			})
+			.then(function (res) {
+				if (!res) {
+					return;
+				}
+				if (res.success && res.data) {
+					if (res.data.nonce) {
+						skshcoTracking.nonce = res.data.nonce;
+					}
+					if (!sharePendingSync && typeof res.data.count !== 'undefined') {
+						updateAllCounts(res.data.count, res.data.formattedCount, true);
+					}
+				} else if (res.data && res.data.message === 'author_skip') {
+					fetchFreshCount();
+				}
+			})
+			.catch(function () {
+				fetchFreshCount();
+			});
+	}
+
+	// Automatically record view once per 24h, or sync fresh count when already tracked / guarded
+	(function syncAndRecordView() {
 		var storageKey = 'skshco_pv_' + postId;
 		var lastRecorded = null;
 		var now = Date.now();
@@ -50,6 +199,7 @@
 
 		// 24 hours expiry (86,400,000 ms)
 		if (lastRecorded && (now - parseInt(lastRecorded, 10)) < 86400000) {
+			fetchFreshCount();
 			return;
 		}
 
@@ -57,44 +207,27 @@
 			localStorage.setItem(storageKey, String(now));
 		} catch (e) {}
 
-		var body = 'action=skshco_record_view&post_id=' +
-			encodeURIComponent(String(postId)) +
-			'&nonce=' +
-			encodeURIComponent(skshcoTracking.nonce);
-
-		fetch(skshcoTracking.ajaxUrl, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-			body: body,
-			keepalive: true,
-		})
-			.then(function (r) { return r.json(); })
-			.then(function (res) {
-				if (res && res.success && res.data && typeof res.data.count !== 'undefined') {
-					updateAllCounts(res.data.count, res.data.formattedCount);
-				}
-			})
-			.catch(function () {});
+		sendViewRequest(false);
 	})();
 
 	function requestBody(network) {
 		return (
 			'action=skshco_record_share&post_id=' +
-			encodeURIComponent(String(skshcoTracking.postId)) +
+			encodeURIComponent(String(postId)) +
 			'&nonce=' +
-			encodeURIComponent(skshcoTracking.nonce) +
+			encodeURIComponent(skshcoTracking.nonce || '') +
 			'&network=' +
 			encodeURIComponent(network)
 		);
 	}
 
-	function sendRecord(network) {
+	function sendRecord(network, isRetry) {
 		var body = requestBody(network);
 
 		fetch(skshcoTracking.ajaxUrl, {
 			method: 'POST',
 			credentials: 'same-origin',
+			cache: 'no-store',
 			headers: {
 				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
 			},
@@ -102,14 +235,30 @@
 			keepalive: true,
 		})
 			.then(function (r) {
+				if (r.status === 403 && !isRetry) {
+					fetchFreshCount(function (refreshed) {
+						if (refreshed) {
+							sendRecord(network, true);
+						}
+					});
+					return null;
+				}
 				return r.json();
 			})
 			.then(function (data) {
-				if (data && data.success && data.data && typeof data.data.count !== 'undefined') {
-					// Delay UI update by 35 seconds so the counter does not artificially jump on click
-					window.setTimeout(function () {
-						updateAllCounts(data.data.count, data.data.formattedCount);
-					}, 35000);
+				if (data && data.success && data.data) {
+					if (data.data.nonce) {
+						skshcoTracking.nonce = data.data.nonce;
+					}
+					if (typeof data.data.count !== 'undefined') {
+						sharePendingSync = true;
+						saveCachedCount(data.data.count, data.data.formattedCount);
+						// Delay UI update by 35 seconds so the counter does not artificially jump on click
+						window.setTimeout(function () {
+							sharePendingSync = false;
+							updateAllCounts(data.data.count, data.data.formattedCount, true);
+						}, 35000);
+					}
 				}
 			})
 			.catch(function () {
@@ -157,7 +306,7 @@
 			a.skshcoRecordedUntil = now + 1500;
 		}
 
-		sendRecord(network);
+		sendRecord(network, false);
 	}
 
 	document.addEventListener(
