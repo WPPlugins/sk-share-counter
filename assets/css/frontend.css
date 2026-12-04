@@ -71,6 +71,23 @@
 	}
 }
 
+/* Tablet / 11-13" laptop fallback.
+   The outer gutter is too narrow for a fixed sidebar below 1200px, and the
+   mobile bar used to stay display:none above 767px, so 768-1199px showed no
+   floating bar at all. When the desktop placement is a vertical sidebar, show
+   the configured mobile bar instead. */
+@media (min-width: 768px) and (max-width: 1199px) {
+	body:has(.skshco-share-bar--vertical.skshco-device--desktop) .skshco-share-bar.skshco-device--mobile {
+		display: block !important;
+	}
+
+	/* The mobile bar is now visible here, so reserve room for it exactly like
+	   the <=767px rule does; otherwise it covers the end of the article. */
+	body.skshco-share-float-bottom-mobile {
+		padding-bottom: calc(4.5rem + var(--skshco-mobile-bottom-offset, var(--skshco-bottom-offset, 0px)));
+	}
+}
+
 /* ==========================================================================
    Collision Avoidance (Dock away when reaching footer / content end)
    ========================================================================== */
@@ -317,6 +334,23 @@ body.skshco-share-float-bottom-desktop {
 
 	.skshco-share-bar.skshco-device--mobile {
 		display: block !important;
+	}
+}
+
+/* Very narrow phones (320-400px): keep 4 buttons plus the count on one line. */
+@media (max-width: 400px) {
+	.skshco-share-bar--horizontal .skshco-share-buttons {
+		gap: 0.3rem;
+	}
+
+	.skshco-share-count {
+		min-width: 2.2rem;
+	}
+
+	.skshco-shape--rectangle .skshco-share-btn {
+		width: calc(var(--skshco-button-size) * 1.45);
+		min-width: 0;
+		padding: 0 0.3rem;
 	}
 }
 

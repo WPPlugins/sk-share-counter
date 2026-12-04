@@ -300,7 +300,6 @@ final class Settings
 			[
 				'hintHorizontal' => __('Scroll preview: sticky bar floats at the bottom of the screen.', 'sk-share-counter'),
 				'hintVertical'   => __('Floating sidebar: fixed to the side of the screen on the live site.', 'sk-share-counter'),
-				'hintDual'       => __('Dual layout: floating sidebar on the side + sticky bar along the bottom.', 'sk-share-counter'),
 			]
 		);
 	}
@@ -310,8 +309,28 @@ final class Settings
 	 */
 	private static function preview_bar_inner_markup(array $settings): string
 	{
-		$preview_slugs = ['facebook', 'x', 'linkedin', 'whatsapp'];
-		$defs_preview  = Networks::definitions();
+		$defs_preview = Networks::definitions();
+
+		// Reflect the admin's real top-4 enabled networks, in their saved order,
+		// instead of always previewing facebook/x/linkedin/whatsapp.
+		$order   = isset($settings['network_order']) && is_array($settings['network_order'])
+			? $settings['network_order']
+			: Networks::default_order();
+		$enabled = isset($settings['enabled_networks']) && is_array($settings['enabled_networks'])
+			? array_flip($settings['enabled_networks'])
+			: [];
+
+		$preview_slugs = [];
+		foreach ($order as $slug) {
+			if (isset($enabled[ $slug ], $defs_preview[ $slug ])) {
+				$preview_slugs[] = $slug;
+			}
+		}
+		$preview_slugs = array_slice($preview_slugs, 0, 4);
+
+		if ($preview_slugs === []) {
+			$preview_slugs = array_slice(array_keys($defs_preview), 0, 4);
+		}
 
 		ob_start();
 		?>
@@ -401,32 +420,6 @@ final class Settings
 					<rect x="33" y="26" width="30" height="2.5" rx="1" fill="#CBD5E1"/>
 					<rect x="33" y="31" width="20" height="2.5" rx="1" fill="#E2E8F0"/>
 					<rect x="29" y="47" width="42" height="14" rx="2" fill="#2563EB"/>
-				</svg>';
-			case 'dual_left':
-				return '<svg viewBox="0 0 100 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="skshco-card-diagram">
-					<rect width="100" height="64" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
-					<rect x="2" y="2" width="96" height="10" rx="4" fill="#EDF2F7"/>
-					<circle cx="8" cy="7" r="2" fill="#CBD5E1"/>
-					<circle cx="14" cy="7" r="2" fill="#CBD5E1"/>
-					<circle cx="20" cy="7" r="2" fill="#CBD5E1"/>
-					<rect x="6" y="16" width="9" height="28" rx="2" fill="#2563EB"/>
-					<rect x="20" y="18" width="55" height="4" rx="2" fill="#94A3B8"/>
-					<rect x="20" y="25" width="70" height="3" rx="1.5" fill="#CBD5E1"/>
-					<rect x="20" y="31" width="60" height="3" rx="1.5" fill="#CBD5E1"/>
-					<rect x="2" y="49" width="96" height="13" rx="2" fill="#2563EB"/>
-				</svg>';
-			case 'dual_right':
-				return '<svg viewBox="0 0 100 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="skshco-card-diagram">
-					<rect width="100" height="64" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
-					<rect x="2" y="2" width="96" height="10" rx="4" fill="#EDF2F7"/>
-					<circle cx="8" cy="7" r="2" fill="#CBD5E1"/>
-					<circle cx="14" cy="7" r="2" fill="#CBD5E1"/>
-					<circle cx="20" cy="7" r="2" fill="#CBD5E1"/>
-					<rect x="85" y="16" width="9" height="28" rx="2" fill="#2563EB"/>
-					<rect x="10" y="18" width="55" height="4" rx="2" fill="#94A3B8"/>
-					<rect x="10" y="25" width="70" height="3" rx="1.5" fill="#CBD5E1"/>
-					<rect x="10" y="31" width="60" height="3" rx="1.5" fill="#CBD5E1"/>
-					<rect x="2" y="49" width="96" height="13" rx="2" fill="#2563EB"/>
 				</svg>';
 			default:
 				return '';
@@ -1028,7 +1021,7 @@ final class Settings
 								</div>
 
 								<div class="skshco-form-group">
-									<label class="skshco-toggle-card">
+									<div class="skshco-toggle-card">
 										<div class="skshco-toggle-card-body">
 											<strong><?php esc_html_e('Auto-Import on First Page Visit', 'sk-share-counter'); ?></strong>
 											<p><?php esc_html_e('Automatically check and transfer legacy numbers into SK Share Counter when an article is opened.', 'sk-share-counter'); ?></p>
@@ -1037,11 +1030,11 @@ final class Settings
 											<input type="checkbox" name="<?php echo esc_attr(self::OPTION); ?>[legacy_auto_recover]" value="1" <?php checked(! empty($settings['legacy_auto_recover'])); ?> />
 											<span class="skshco-slider"></span>
 										</label>
-									</label>
+									</div>
 								</div>
 
 								<div class="skshco-form-group">
-									<label class="skshco-toggle-card">
+									<div class="skshco-toggle-card">
 										<div class="skshco-toggle-card-body">
 											<strong><?php esc_html_e('ShareThis Count API Integration', 'sk-share-counter'); ?></strong>
 											<p><?php esc_html_e('Fetch historical ShareThis metrics from count-server.sharethis.com for each permalink.', 'sk-share-counter'); ?></p>
@@ -1050,11 +1043,11 @@ final class Settings
 											<input type="checkbox" name="<?php echo esc_attr(self::OPTION); ?>[legacy_sharethis_api]" value="1" <?php checked(! empty($settings['legacy_sharethis_api'])); ?> />
 											<span class="skshco-slider"></span>
 										</label>
-									</label>
+									</div>
 								</div>
 
 								<div class="skshco-form-group">
-									<label class="skshco-toggle-card">
+									<div class="skshco-toggle-card">
 										<div class="skshco-toggle-card-body">
 											<strong><?php esc_html_e('Legacy ShareThis Widget Endpoint (wd=true)', 'sk-share-counter'); ?></strong>
 											<p><?php esc_html_e('Enable only if your old site used wd.sharethis.com widgets.', 'sk-share-counter'); ?></p>
@@ -1063,7 +1056,7 @@ final class Settings
 											<input type="checkbox" name="<?php echo esc_attr(self::OPTION); ?>[legacy_sharethis_wd]" value="1" <?php checked(! empty($settings['legacy_sharethis_wd'])); ?> />
 											<span class="skshco-slider"></span>
 										</label>
-									</label>
+									</div>
 								</div>
 
 								<div class="skshco-form-group">

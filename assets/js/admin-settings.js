@@ -35,8 +35,6 @@
 		var t = '';
 		if (placement === 'vertical_left' || placement === 'vertical_right') {
 			t = skshcoAdminPreview.hintVertical;
-		} else if (placement === 'dual_left' || placement === 'dual_right') {
-			t = skshcoAdminPreview.hintDual;
 		} else {
 			t = skshcoAdminPreview.hintHorizontal;
 		}
@@ -67,14 +65,10 @@
 
 		var showH =
 			placement === 'horizontal_post' ||
-			placement === 'horizontal_sticky_mobile' ||
-			placement === 'dual_left' ||
-			placement === 'dual_right';
+			placement === 'horizontal_sticky_mobile';
 		var showV =
 			placement === 'vertical_left' ||
-			placement === 'vertical_right' ||
-			placement === 'dual_left' ||
-			placement === 'dual_right';
+			placement === 'vertical_right';
 
 		$anchor.toggle(showH);
 		$v.toggle(showV);
@@ -88,12 +82,10 @@
 
 		$h.attr('class', hBase + sizeShapeTheme + ' ' + hPlacementClass + hExtra);
 
-		var vSide =
-			placement === 'vertical_right' || placement === 'dual_right' ? 'skshco-is-fixed-right' : 'skshco-is-fixed-left';
-		var vPlacement =
-			placement === 'vertical_right' || placement === 'dual_right'
-				? 'skshco-placement--vertical_right'
-				: 'skshco-placement--vertical_left';
+		var vSide = placement === 'vertical_right' ? 'skshco-is-fixed-right' : 'skshco-is-fixed-left';
+		var vPlacement = placement === 'vertical_right'
+			? 'skshco-placement--vertical_right'
+			: 'skshco-placement--vertical_left';
 
 		$v.attr('class', vBase + ' ' + vSide + ' ' + vPlacement + sizeShapeTheme);
 

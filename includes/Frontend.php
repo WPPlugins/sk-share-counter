@@ -17,6 +17,12 @@ final class Frontend
 {
 	private static ?Frontend $instance = null;
 
+	/**
+	 * Guards wp_localize_script so a page that renders both the floating bar
+	 * and [skshco_share_bar] localizes skshcoTracking only once.
+	 */
+	private bool $assets_enqueued = false;
+
 	public static function instance(): Frontend
 	{
 		if (self::$instance === null) {
@@ -65,6 +71,11 @@ final class Frontend
 
 	private function enqueue_frontend_assets(): void
 	{
+		if ($this->assets_enqueued) {
+			return;
+		}
+		$this->assets_enqueued = true;
+
 		wp_enqueue_style(
 			'skshco-frontend',
 			SKSHCO_PLUGIN_URL . 'assets/css/frontend.css',

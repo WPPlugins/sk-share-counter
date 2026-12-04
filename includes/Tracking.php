@@ -123,6 +123,24 @@ final class Tracking
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$got_lock = (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 2)', $lock_name));
 
+			if ($got_lock !== 1) {
+				// Could not take the advisory lock within 2s. Retry the plain
+				// UPDATE instead of inserting: a concurrent worker may be
+				// creating the row right now, and a blind INSERT would leave
+				// duplicate meta rows behind (double count on one view).
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$wpdb->postmeta} SET meta_value = CAST(COALESCE(NULLIF(meta_value, ''), '0') AS UNSIGNED) + 1 WHERE post_id = %d AND meta_key = %s",
+						$post_id,
+						$meta_key
+					)
+				);
+				wp_cache_delete($post_id, 'post_meta');
+
+				return;
+			}
+
 			try {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$exists = $wpdb->get_var(

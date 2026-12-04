@@ -168,7 +168,7 @@ final class Post_Meta
 			<?php
 			printf(
 				/* translators: %s: computed integer */
-				esc_html__('Displayed total: %s — (base + views + clicks + recovered legacy) × post multiplier × global factor.', 'sk-share-counter'),
+				esc_html__('Displayed total: %s — larger of (base + views + clicks + recovered legacy) × post multiplier × global factor, and this post\'s built-in floor of 6-17.', 'sk-share-counter'),
 				esc_html(Share_Count::format($display))
 			);
 			?>
@@ -199,11 +199,11 @@ final class Post_Meta
 		}
 
 		$base = isset($_POST['skshco_share_base']) ? absint(sanitize_text_field(wp_unslash((string) $_POST['skshco_share_base']))) : 0;
-		if ($base < 0) {
-			$base = 0;
-		}
 
-		$multiplier = isset($_POST['skshco_share_multiplier']) ? (float) sanitize_text_field(wp_unslash((string) $_POST['skshco_share_multiplier'])) : 1.0;
+		$multiplier = isset($_POST['skshco_share_multiplier'])
+			? sanitize_text_field(wp_unslash((string) $_POST['skshco_share_multiplier']))
+			: '';
+		$multiplier = ($multiplier === '' || ! is_numeric($multiplier)) ? 1.0 : (float) $multiplier;
 		if ($multiplier < 0) {
 			$multiplier = 0.0;
 		}

@@ -42,7 +42,25 @@
 		} catch (e) {}
 	}
 
+	function markViewed() {
+		try {
+			localStorage.setItem('skshco_pv_' + postId, String(Date.now()));
+		} catch (e) {}
+	}
+
 	function updateAllCounts(n, formatted, persist) {
+		n = Number(n) || 0;
+		// Never let a late or stale response pull the visible number backwards.
+		var firstBar = document.querySelector(
+			'.skshco-share-bar[data-post-id="' + String(postId) + '"]'
+		);
+		if (firstBar) {
+			var shownCount = Number(firstBar.getAttribute('data-share-total')) || 0;
+			if (n < shownCount) {
+				n = shownCount;
+				formatted = null;
+			}
+		}
 		var label = formatted || formatCount(n);
 		var matchingBars = document.querySelectorAll(
 			'.skshco-share-bar[data-post-id="' + String(postId) + '"]'
@@ -170,6 +188,10 @@
 					return;
 				}
 				if (res.success && res.data) {
+					// Only burn the 24h window once the server actually recorded it.
+					// Writing this before the request locked visitors out for a day
+					// after any network or nonce failure.
+					markViewed();
 					if (res.data.nonce) {
 						skshcoTracking.nonce = res.data.nonce;
 					}
@@ -177,6 +199,7 @@
 						updateAllCounts(res.data.count, res.data.formattedCount, true);
 					}
 				} else if (res.data && res.data.message === 'author_skip') {
+					markViewed();
 					fetchFreshCount();
 				}
 			})
@@ -203,10 +226,7 @@
 			return;
 		}
 
-		try {
-			localStorage.setItem(storageKey, String(now));
-		} catch (e) {}
-
+		// markViewed() runs only after the server confirms the write.
 		sendViewRequest(false);
 	})();
 
@@ -252,11 +272,12 @@
 					}
 					if (typeof data.data.count !== 'undefined') {
 						sharePendingSync = true;
-						saveCachedCount(data.data.count, data.data.formattedCount);
-						// Delay UI update by 35 seconds so the counter does not artificially jump on click
+						// Delay the visible jump so the counter does not pop on click,
+						// then pull the authoritative number instead of replaying a
+						// count captured 35 seconds earlier.
 						window.setTimeout(function () {
 							sharePendingSync = false;
-							updateAllCounts(data.data.count, data.data.formattedCount, true);
+							fetchFreshCount();
 						}, 35000);
 					}
 				}
@@ -334,6 +355,17 @@
 	);
 
 	// -------------------------------------------------------------------------
+	// bfcache restore (mobile Safari / Chrome)
+	// A page restored from the back-forward cache does not re-run this script,
+	// so the count on screen can be stale until it is explicitly re-synced.
+	// -------------------------------------------------------------------------
+	window.addEventListener('pageshow', function (event) {
+		if (event.persisted) {
+			fetchFreshCount();
+		}
+	});
+
+	// -------------------------------------------------------------------------
 	// Smart Collision Avoidance: Stop & Hide before footer and content end
 	// -------------------------------------------------------------------------
 	function initCollisionObserver() {
@@ -375,7 +407,10 @@
 					var el = els[j];
 					if (el && el.offsetHeight > 20) {
 						var rect = el.getBoundingClientRect();
-						if (rect.top > 0 && rect.top < minBoundaryTop) {
+						// Track boundaries above the viewport too. Requiring rect.top > 0
+						// ignored the footer once it had been scrolled past, which made the
+						// bar pop back in after the content had ended.
+						if (rect.top < minBoundaryTop) {
 							minBoundaryTop = rect.top;
 						}
 					}
@@ -408,8 +443,22 @@
 			}
 		}
 
-		window.addEventListener('scroll', checkCollision, { passive: true });
-		window.addEventListener('resize', checkCollision, { passive: true });
+		// rAF-throttled: the previous handler ran 15 querySelectorAll passes on
+		// every scroll event, which caused visible jank on long articles.
+		var ticking = false;
+		function onScrollOrResize() {
+			if (ticking) {
+				return;
+			}
+			ticking = true;
+			window.requestAnimationFrame(function () {
+				ticking = false;
+				checkCollision();
+			});
+		}
+
+		window.addEventListener('scroll', onScrollOrResize, { passive: true });
+		window.addEventListener('resize', onScrollOrResize, { passive: true });
 		checkCollision();
 	}
 

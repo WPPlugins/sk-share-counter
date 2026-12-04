@@ -68,17 +68,12 @@ final class Share_Count
 
 		$total = (int) round($raw * $mult * $global);
 
-		// Keep new posts monotonically increasing from their deterministic baseline (6..17)
-		// instead of dropping back down to 1 on the first view or click.
-		if ($base === 0 && $recovered === 0) {
-			return self::fallback_count($post_id) + max(0, $total);
-		}
-
-		if ($total <= 0) {
-			return self::fallback_count($post_id);
-		}
-
-		return $total;
+		// The deterministic 6..17 value is a display FLOOR, not an additive bonus.
+		// Using max() keeps the documented formula exact for every real value:
+		//   (base + views + clicks + recovered) x post multiplier x global factor
+		// It also stays monotonic as traffic grows and removes the 15 -> 1
+		// backward drop that happened when an editor set a small base count.
+		return max($total, self::fallback_count($post_id));
 	}
 
 	public static function format(int $count): string

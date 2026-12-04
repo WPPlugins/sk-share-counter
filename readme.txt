@@ -4,7 +4,7 @@ Tags: social share, share buttons, share count, facebook
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.5
+Stable tag: 1.5.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,17 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 
 == Changelog ==
 
+= 1.5.6 =
+* Fix: Share counts no longer jump or fluctuate between page loads. The deterministic 6-17 value is now a display floor (max) instead of an additive bonus, so the documented formula stays exact and a small Base count can no longer drop a post backward.
+* Fix: Front-end assets are localized once per request, even when the floating bar and [skshco_share_bar] both render on the same post.
+* Fix: A view is only marked as recorded after the server confirms it, so a failed AJAX call no longer blocks that visitor for 24 hours.
+* Fix: Added a pageshow handler so counts re-sync after a mobile Safari or Chrome bfcache restore.
+* Fix: The floating bar no longer reappears after the footer has been scrolled past, and the collision observer is rAF-throttled to remove scroll jank.
+* Fix: Tablets and small laptops (768-1199px) now show the mobile bar instead of no bar at all.
+* Fix: Rectangle-shaped buttons fit on 320-400px phones.
+* Fix: Settings preview shows the real top-4 enabled networks; removed invalid nested labels and dead dual-placement code.
+* Fix: Atomic increments can no longer create duplicate meta rows when the MySQL advisory lock times out.
+
 = 1.5.5 =
 * Fix: Eliminated share counter fluctuations on LiteSpeed Cache and Cloudflare by adding a read-only `skshco_get_count` sync endpoint with no-cache headers and automatic fresh nonce recovery when cached HTML outlives WordPress nonce TTL.
 * Fix: Made view and share-click increments atomic in the database, healed duplicate post meta rows, and invalidated post meta object cache immediately after updates.
@@ -169,6 +180,9 @@ Yes. Go to **Settings → Sk Share Counter → Recover old share counts**. Add y
 * Added legacy count recovery settings and manual per-post URL field.
 
 == Upgrade Notice ==
+
+= 1.5.6 =
+Counter stability and layout fix: stops fluctuating counts, restores the share bar at 768-1199px, and makes view tracking survive failed AJAX calls.
 
 = 1.5.5 =
 Critical counter stability fix: resolves inconsistent/fluctuating share counts across cached pages, prevents first-view count drops, and adds atomic database increments.
